@@ -11,11 +11,6 @@
 
 ## Key Files
 - **Entry**: `src/main.jsx` → `src/App.jsx`
-- **Pages**: `src/pages/` — MapPage, LoginPage, OnboardingPage, UserProfilePage, SearchPage, DesignPage, NotFoundPage, FeedPage (WIP, unrouted)
-- **Components**: `src/components/` — Map (MapView, PopupCarousel), CatchGrid, CatchDialog, Nav (desktop), MobileNav (mobile web), UploadDialog, DropOverlay, FavoritePicker, FollowListDialog, Toast, UserRow, ui/; root-level `DitherMesh.jsx`, `PixelFishLoader.jsx`, `RequireAuth.jsx`, `ErrorBoundary.jsx`, `icons.js`
-- **Stores**: `usePhotoStore` (photos, groups, flyToPhoto, activeGroup, hoveredPhotoName, toast, uploadOpen, pendingUploadFiles, photosInitialized); `useAuthStore` (user, session, username, loading)
-- **Hooks**: `src/hooks/` — useIsMobile.js (`useIsMobile`, `useCanHover`, `useReducedMotion`, `MOBILE_QUERY`), useMapbox.js
-- **Lib**: `src/lib/` — fileLoader.js, groupPhotos.js, groupByTime.js, formatters.js, supabase.js, geocode.js, weather.js, waterbody.js, validation.js, imageUtils.js, mapbox.js, avatarUpload.js, motion.js
 - **Utilities**: `src/exif.js`, `src/identify.js`, `src/stats.js` — keep pure (no React)
 - **API**: handler logic lives in root-level `*-handler.js` files, mounted three ways — Vercel functions in `api/*.js` (production), Vite middleware in `vite.config.js` (dev), and `server.js` (self-host, `npm run serve`). Routes: `/identify` (Claude via Anthropic SDK; model in `identify-config.js`), `/api/check-username`, `/api/save-profile`, `/api/profile`, `/api/photos`, `/api/search-users`, `/api/search-catches`. A new route needs all three.
 - **Share-link previews**: `catch-meta-handler.js` injects OG tags into the SPA shell for `/user/:username?catch=<id>`. On Vercel a `has: query catch` rewrite sends those to `api/catch-meta.js`, which reads `dist/index.html` (bundled via `includeFiles` in `vercel.json`); dev and `server.js` intercept the same URL shape themselves.
@@ -55,7 +50,6 @@
 - Everything else (project setup, design system, icons, Swift conventions, build and test commands) is in `.claude/rules/ios.md`. It loads by itself when Claude works on files in `ios/`; read it first before any other iOS work.
 
 ## Standards
-- **No browser automation unless asked**: Don't use Chrome DevTools MCP / browser tools to verify changes unless explicitly requested
 - **Web regression checks**: `node --test tests/*.test.js`; CI (`.github/workflows/ci.yml`) runs the regression checks + `npm run build` + `npm audit --audit-level=high` on push/PR — make sure the build passes. iOS has its own workflow (`.github/workflows/ios.yml`, `ios/**` only): newest Xcode on `macos-26`, `xcodebuild build test` with no secrets.
 - **Zustand selectors**: Select only what's needed (`usePhotoStore(s => s.photos)`) — no whole-store subscriptions
 - **Markers**: `MapView` diffs markers against `groups` in one effect (keeping existing markers/popups); don't rebuild them wholesale.
@@ -68,7 +62,4 @@
 - **`avatar_url` lives in the `profiles` table only** — never write it to `user_metadata` via `supabase.auth.updateUser`. `useAuthStore.setUser` preserves it in local state across token refreshes; App.jsx syncs it from the profiles table on login.
 - **New public tables need explicit grants** — from 2026-10-30 Supabase no longer auto-grants Data API access to new `public` tables. A migration that creates one must `grant select` to `anon`, `grant select, insert, update, delete` to `authenticated` and `service_role`, and `grant select` to `backup_reader` (weekly backup job, `.github/workflows/db-backup.yml`), or those calls fail with "permission denied". Don't restore auto-grants via `alter default privileges`. This project still has legacy default privileges that grant new tables to `anon`/`authenticated` anyway, so a server-only table must `revoke all … from anon, authenticated` explicitly (see migration 007).
 - **Keep-alive** — `.github/workflows/keep-alive.yml` queries `profiles` via REST twice a day so the free-tier project doesn't pause. GitHub disables scheduled workflows after 60 days without a commit; re-enable from the Actions tab.
-
-## Test Fixtures
-- **Always test upload flows with an account that has a profile picture set** — a fresh account has no avatar and a tiny JWT; the upload bug described above only manifests with a real avatar. Test accounts should mirror realistic user state.
-- **Affected code paths to cover**: onboarding avatar upload → storage URL returned → `save-profile` API → `profiles` table (not `user_metadata`); photo upload → Supabase Storage PUT → catches insert → photo row insert.
+- **Test uploads with an account that has a profile picture** — a fresh account has no avatar and a tiny JWT, so the oversized-JWT upload bug only shows with a real avatar. Cover: onboarding avatar upload → storage URL → `save-profile` API → `profiles` table (not `user_metadata`); photo upload → Storage PUT → catches insert → photo row insert.
