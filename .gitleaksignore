@@ -1,0 +1,4 @@
+# Public Supabase publishable key used for a public-read keep-alive request.
+a08170c907812220b0bbd89da92208a1b1f362dd:.github/workflows/keep-alive.yml:generic-api-key:20
+# Public Mapbox pk. browser token, not a secret sk. token. Check dashboard URL restrictions.
+3b3eedd1309307fc38fa162dc3c622084f8de911:src/map.js:generic-api-key:4
