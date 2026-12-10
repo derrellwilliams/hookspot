@@ -1,7 +1,7 @@
 # Hook Spot — Claude Guidelines
 
 ## Tech Stack
-- **React 19** + Vite 6 (`@vitejs/plugin-react@4` — do NOT upgrade to v5/v6)
+- **React 19** + Vite 6 (`@vitejs/plugin-react@4`; ask before upgrading it, and keep Vite within its supported range)
 - **Zustand v5**: `src/store/usePhotoStore.js`, `src/store/useAuthStore.js`
 - **React Router 7** (`BrowserRouter`); routes: `/` (MapPage), `/login`, `/onboarding`, `/user/:username`, `/profile` (redirect), `/search`, `/design`
 - **Supabase** auth (emailed one-time code) + storage + database (`src/lib/supabase.js`)
@@ -40,7 +40,7 @@
 
 ## Mobile Web (≤600px)
 - Breakpoint: `@media (max-width: 600px)` in CSS, `useIsMobile()`/`MOBILE_QUERY` in JS. Desktop >600px keeps the top glass `Nav` + split-pane layouts and must never be affected by mobile changes.
-- `MobileNav` (`src/components/MobileNav/`): Instagram-style floating icon pill (Catches/Profile/Search, cell-wide stadium active state) + isolated glass-blue add button. Shrinks on scroll down / expands on scroll up via a capture-phase scroll listener driving a motion spring. (Replaced the old dock 2026-07-11; revert via `git revert -m 1 9bdfd6a`.)
+- `MobileNav` (`src/components/MobileNav/`): Instagram-style floating icon pill (Catches/Profile/Search, cell-wide stadium active state) + isolated glass-blue add button. Shrinks on scroll down / expands on scroll up via a capture-phase scroll listener driving a motion spring.
 - Home (`MapPage`): card feed (CatchGrid, single column) with a fixed glass list/map toggle; wordmark scrolls away with the feed. The map pane stays mounted in list mode — hidden with `visibility` (never `display: none`; a 0×0 container makes Mapbox recalculate zoom) and `MapView active` handles resize/save-restore.
 - Catch details open as glass bottom-sheet dialogs (`CatchDialog` on home; same pattern in Search/Profile) — base styles carry the glass recipe, mobile media query only reshapes the positioner.
 - Profile: contained dither header card + segmented Recent Activity/Stats in normal page flow; Search: filters in one horizontally scrolling row.
@@ -54,12 +54,12 @@
 - **Zustand selectors**: Select only what's needed (`usePhotoStore(s => s.photos)`) — no whole-store subscriptions
 - **Markers**: `MapView` diffs markers against `groups` in one effect (keeping existing markers/popups); don't rebuild them wholesale.
 - **Design tokens**: Use CSS custom properties from `src/tokens.js` — no hardcoded hex values in `.module.css`
-- **Desktop isolation**: Mobile web changes go behind `@media (max-width: 600px)` / `useIsMobile()` guards; verify desktop (1440px) is untouched before committing
+- **Desktop isolation**: Mobile web changes go behind `@media (max-width: 600px)` / `useIsMobile()` guards; tell me what to check at 1440px so desktop stays untouched
 - **Design system**: `/design` (`src/pages/DesignPage.jsx`) is the reference for desktop + mobile web components/styles — it must only render real components/CSS classes (imported), never hand-rolled copies, so it can't drift from production. Shared visual recipes live in one place and are composed, not hand-copied: glass surface → `composes: glassSurface from 'src/styles/shared.module.css'`; avatar-with-fallback → `<Avatar>` from `src/components/ui/`. When adding a new shared recipe, put it there and add it to `/design` in the same change.
 
 ## Supabase Constraints
 - **`user_metadata` must stay small** — it is embedded in the JWT on every request. Never store blobs, base64 data URLs, or large arrays here. Scalars only (display_name, bio, gear lists). Violations bloat the JWT past nginx's header buffer limit on the Storage API, causing silent 400 rejections on photo uploads while REST calls continue to work. App.jsx clears any legacy `data:` avatar URL from `user_metadata` on sign-in.
 - **`avatar_url` lives in the `profiles` table only** — never write it to `user_metadata` via `supabase.auth.updateUser`. `useAuthStore.setUser` preserves it in local state across token refreshes; App.jsx syncs it from the profiles table on login.
-- **New public tables need explicit grants** — from 2026-10-30 Supabase no longer auto-grants Data API access to new `public` tables. A migration that creates one must `grant select` to `anon`, `grant select, insert, update, delete` to `authenticated` and `service_role`, and `grant select` to `backup_reader` (weekly backup job, `.github/workflows/db-backup.yml`), or those calls fail with "permission denied". Don't restore auto-grants via `alter default privileges`. This project still has legacy default privileges that grant new tables to `anon`/`authenticated` anyway, so a server-only table must `revoke all … from anon, authenticated` explicitly (see migration 007).
+- **New public tables need explicit grants** — Supabase doesn't auto-grant Data API access to new `public` tables. A migration that creates one must `grant select` to `anon`, `grant select, insert, update, delete` to `authenticated` and `service_role`, and `grant select` to `backup_reader` (weekly backup job, `.github/workflows/db-backup.yml`), or those calls fail with "permission denied". Don't restore auto-grants via `alter default privileges`. This project still has legacy default privileges that grant new tables to `anon`/`authenticated` anyway, so a server-only table must `revoke all … from anon, authenticated` explicitly (see migration 007).
 - **Keep-alive** — `.github/workflows/keep-alive.yml` queries `profiles` via REST twice a day so the free-tier project doesn't pause. GitHub disables scheduled workflows after 60 days without a commit; re-enable from the Actions tab.
 - **Test uploads with an account that has a profile picture** — a fresh account has no avatar and a tiny JWT, so the oversized-JWT upload bug only shows with a real avatar. Cover: onboarding avatar upload → storage URL → `save-profile` API → `profiles` table (not `user_metadata`); photo upload → Storage PUT → catches insert → photo row insert.
