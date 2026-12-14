@@ -38,6 +38,6 @@
   },
   "devDependencies": {
     "sharp": "^0.35.5",
-    "vite": "^6.4.4"
+    "vite": "^8.4.1"
   }
 }
