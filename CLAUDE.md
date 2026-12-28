@@ -1,7 +1,7 @@
 # Hook Spot — Claude Guidelines
 
 ## Tech Stack
-- **React 19** + Vite 6 (`@vitejs/plugin-react@4`; ask before upgrading it, and keep Vite within its supported range)
+- **React 19** + Vite 8 (`@vitejs/plugin-react@6`)
 - **Zustand v5**: `src/store/usePhotoStore.js`, `src/store/useAuthStore.js`
 - **React Router 7** (`BrowserRouter`); routes: `/` (MapPage), `/login`, `/onboarding`, `/user/:username`, `/profile` (redirect), `/search`, `/design`
 - **Supabase** auth (emailed one-time code) + storage + database (`src/lib/supabase.js`)
